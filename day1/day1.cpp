@@ -1,20 +1,66 @@
-// day1.cpp : This file contains the 'main' function. Program execution begins and ends there.
-//
-
+// https://adventofcode.com/2026/day/1
 #include <iostream>
+#include <fstream>
+#include <vector>
+#include <algorithm>
+
+#define SAMPLE_INPUT 0
+
+struct id_element
+{
+	int id = 0;
+	int count = 0;
+
+	bool operator==(const id_element& other) const
+	{
+		return id == other.id;
+	}
+	
+	bool operator==(const int id) const
+	{
+		return this->id == id;
+	}
+
+	bool operator<(const id_element& other) const
+	{
+		return count < other.count;
+	}
+
+	bool operator>(const id_element& other) const
+	{
+		return count > other.count;
+	}
+};
 
 int main()
 {
-    std::cout << "Hello World!\n";
+#if SAMPLE_INPUT
+	std::ifstream input_file("sample_input.txt");
+#else
+	std::ifstream input_file("input.txt");
+#endif
+	if (!input_file)
+	{
+		std::cerr << "Cannot open file.";
+		return 1;
+	}
+
+	int id = 0;
+	std::vector<id_element> id_list;
+	while (input_file >> id)
+	{
+		auto it = std::find(id_list.begin(), id_list.end(), id);
+		if (it != id_list.end())
+		{
+			it->count++;
+		}
+		else
+		{
+			id_list.push_back({id, 1});
+		}
+	}
+
+	std::sort(id_list.begin(), id_list.end(), std::greater<id_element>());
+
+	std::cout << id_list[0].id * id_list[1].id * id_list[2].id << std::endl;
 }
-
-// Run program: Ctrl + F5 or Debug > Start Without Debugging menu
-// Debug program: F5 or Debug > Start Debugging menu
-
-// Tips for Getting Started: 
-//   1. Use the Solution Explorer window to add/manage files
-//   2. Use the Team Explorer window to connect to source control
-//   3. Use the Output window to see build output and other messages
-//   4. Use the Error List window to view errors
-//   5. Go to Project > Add New Item to create new code files, or Project > Add Existing Item to add existing code files to the project
-//   6. In the future, to open this project again, go to File > Open > Project and select the .sln file
