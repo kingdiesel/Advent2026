@@ -61,6 +61,8 @@ int main()
 	}
 
 	std::sort(id_list.begin(), id_list.end(), std::greater<id_element>());
+	std::cout << id_list[0].id * id_list[1].id * id_list[2].id << std::endl;
 
+	std::sort(id_list.begin(), id_list.end(), std::less<id_element>());
 	std::cout << id_list[0].id * id_list[1].id * id_list[2].id << std::endl;
 }
