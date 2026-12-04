@@ -60,12 +60,12 @@ public:
 	}
 
 	// checks to see if there is tree at all four corners of the square
-	bool HasTreeSquare(int corner_x, int corner_y, int square_size) const
+	bool HasTreeSquare(int corner_x, int corner_y, int square_size, int num_rotations = 0) const
 	{
-		bool b_top_left_square = GetGridPoint(corner_x, corner_y).IsTree();
-		bool b_top_right_square = GetGridPoint(corner_x + square_size, corner_y).IsTree();
-		bool b_bottom_left_square = GetGridPoint(corner_x, corner_y + square_size).IsTree();
-		bool b_bottom_right_square = GetGridPoint(corner_x + square_size, corner_y + square_size).IsTree();
+		bool b_top_left_square = GetGridPoint(corner_x + num_rotations, corner_y).IsTree();
+		bool b_top_right_square = GetGridPoint(corner_x + square_size, corner_y + num_rotations).IsTree();
+		bool b_bottom_left_square = GetGridPoint(corner_x, corner_y + square_size - num_rotations).IsTree();
+		bool b_bottom_right_square = GetGridPoint(corner_x + square_size - num_rotations, corner_y + square_size).IsTree();
 		return b_top_left_square && b_top_right_square && b_bottom_left_square && b_bottom_right_square;
 	}
 private:
@@ -90,6 +90,8 @@ int main()
 	std::string line;
 	int rows = 0, columns = 0;
 	Grid grid;
+
+	// init grid
 	while (std::getline(input_file, line))
 	{
 		columns = static_cast<int>(line.length());
@@ -109,6 +111,8 @@ int main()
 	grid.SetRows(rows);
 	grid.SetColumns(columns);
 
+	// create a square and grow it up to max size and each point, if it the growing square
+	// matches a tree at each corner -- it's a match.
 	int cur_row = 0, cur_col = 0;
 	int max_square_size = std::min(rows, columns);
 	int num_squares = 0;
@@ -128,5 +132,31 @@ int main()
 			}
 		}
 	}
-	std::cout << "Number of squares: " << num_squares << std::endl;
+	std::cout << "Number of non-rotated squares: " << num_squares << std::endl;
+
+	// part 2
+	cur_row = 0, cur_col = 0;
+	num_squares = 0;
+	for (int cur_row = 0; cur_row < rows; cur_row++)
+	{
+		for (int cur_col = 0; cur_col < columns; cur_col++)
+		{
+			for (int i = 1; i < max_square_size; i++)
+			{
+				if (grid.IsValidSquareSize(cur_row, cur_col, i))
+				{
+					// a square can be rotated at most max square size times before it becomes the same data
+					for (int j = 0; j < i; ++j)
+					{
+						if (grid.HasTreeSquare(cur_row, cur_col, i, j))
+						{
+							num_squares++;
+						}
+					}
+				}
+			}
+		}
+	}
+
+	std::cout << "Number of rotated squares: " << num_squares << std::endl;
 }
