@@ -14,6 +14,13 @@ class Button
 {
 public:
 	virtual void PressButton(std::string& display) = 0;
+	void SetDisplay(const std::string new_display, std::string& display)
+	{
+		if (new_display.length() <= 4)
+		{
+			display = new_display;
+		}
+	}
 };
 
 /*
@@ -31,14 +38,16 @@ public:
 
 	void PressButton(std::string& display) override
 	{
+		std::string out_display(display);
 		if (display.length() == 1 && display[0] == '0')
 		{
-			display = std::to_string(m_value);
+			out_display = std::to_string(m_value);
 		}
 		else
 		{
-			display += std::to_string(m_value);
+			out_display += std::to_string(m_value);
 		}
+		SetDisplay(out_display, display);
 	}
 private:
 	int m_value;
@@ -59,7 +68,8 @@ public:
 	{
 		int current_value = std::stoi(display);
 		current_value *= m_value;
-		display = std::to_string(current_value);
+		std::string out_display = std::to_string(current_value);
+		SetDisplay(out_display, display);
 	}
 private:
 	int m_value;
@@ -80,7 +90,8 @@ public:
 	{
 		int current_value = std::stoi(display);
 		current_value /= m_value;
-		display = std::to_string(current_value);
+		std::string out_display = std::to_string(current_value);
+		SetDisplay(out_display, display);
 	}
 private:
 	int m_value;
@@ -105,7 +116,9 @@ public:
 		std::string source_str = std::to_string(m_source);
 		std::string target_str = std::to_string(m_target);
 
-		std::replace(display.begin(), display.end(), source_str[0], target_str[0]);
+		std::string out_display(display);
+		std::replace(out_display.begin(), out_display.end(), source_str[0], target_str[0]);
+		SetDisplay(out_display, display);
 	}
 private:
 	int m_source;
@@ -123,7 +136,8 @@ public:
 	void PressButton(std::string& display) override
 	{
 		int current_value = std::stoi(display);
-		display = std::format("{:o}", current_value);
+		std::string out_display = std::format("{:o}", current_value);
+		SetDisplay(out_display, display);
 	}
 };
 
@@ -138,14 +152,16 @@ class BackSpaceButton : public Button
 public:
 	void PressButton(std::string& display) override
 	{
+		std::string out_display(display);
 		if (display.length() == 1)
 		{
-			display = "0";
+			out_display = "0";
 		}
 		else
 		{
-			display.pop_back();
+			out_display.pop_back();
 		}
+		SetDisplay(out_display, display);
 	}
 };
 
@@ -252,7 +268,7 @@ int main()
 		return 1;
 	}
 
-	//RunTests();
+	RunTests();
 
 	// read raw input
 	std::stringstream buffer;
