@@ -49,6 +49,11 @@ public:
 		}
 		SetDisplay(out_display, display);
 	}
+
+	int GetValue() const
+	{
+		return m_value;
+	}
 private:
 	int m_value;
 };
@@ -202,6 +207,18 @@ public:
 	}
 };
 
+struct MicrowaveTreeNode
+{
+	std::string display = "0";
+	std::vector<MicrowaveTreeNode*> children;
+	Button* button = nullptr;
+
+	bool IsRoot() const
+	{
+		return button == nullptr;
+	}
+};
+
 class Microwave
 {
 public:
@@ -215,26 +232,50 @@ public:
 		m_buttons.push_back(button);
 	}
 
-	void Compute()
+	void RecursiveCompute(int depth, std::string display)
+	{
+		if (depth == 3)
+		{
+			int computed_value = std::stoi(display);
+			if (std::find(m_computed_numbers.begin(), m_computed_numbers.end(), computed_value) == m_computed_numbers.end())
+			{
+				m_computed_numbers.push_back(computed_value);
+			}
+			return;
+		}
+		for (int i = 0; i < m_buttons.size(); ++i)
+		{
+			std::string new_display = display;
+			m_buttons[i]->PressButton(new_display);
+			RecursiveCompute(depth + 1, new_display);
+		}
+	}
+
+	void RecursiveCreateTree(const int max_depth, int depth, MicrowaveTreeNode* parent)
 	{
 		for(int i = 0; i < m_buttons.size(); ++i)
 		{
-			for(int j = 0; j < m_buttons.size(); ++j)
+			MicrowaveTreeNode* child = new MicrowaveTreeNode();
+			child->button = m_buttons[i];
+			child->display = parent->display;
+			m_buttons[i]->PressButton(child->display);
+			parent->children.push_back(child);
+			int display_value = std::stoi(child->display);
+			if (std::find(m_computed_numbers.begin(), m_computed_numbers.end(), display_value) == m_computed_numbers.end())
 			{
-				for(int k = 0; k < m_buttons.size(); ++k)
+				m_computed_numbers.push_back(display_value);
+				if (depth < max_depth)
 				{
-					std::string display = "0";
-					m_buttons[i]->PressButton(display);
-					m_buttons[j]->PressButton(display);
-					m_buttons[k]->PressButton(display);
-					int computed_value = std::stoi(display);
-					if (std::find(m_computed_numbers.begin(), m_computed_numbers.end(), computed_value) == m_computed_numbers.end())
-					{
-						m_computed_numbers.push_back(computed_value);
-					}
+					RecursiveCreateTree(max_depth, depth + 1, child);
 				}
 			}
 		}
+	}
+
+	void Compute()
+	{
+		MicrowaveTreeNode* root = new MicrowaveTreeNode();
+		RecursiveCreateTree(10000, 0, root);
 	}
 
 	int GetSum() const
@@ -291,8 +332,17 @@ int main()
 		microwave.AddButton(button);
 	}
 
-	microwave.Compute();
+	microwave.RecursiveCompute(0, "0");
 	std::cout << "Sum: " << microwave.GetSum() << std::endl;
+
+	Microwave microwave2;
+	for (const auto& button_str : button_strings)
+	{
+		Button* button = ButtonFactory::CreateButton(button_str);
+		microwave2.AddButton(button);
+	}
+	microwave2.Compute();
+	std::cout << "Sum 2: " << microwave2.GetSum() << std::endl;
 }
 
 void RunTests()
@@ -331,4 +381,9 @@ void RunTests()
 	backspace_button.PressButton(test_display);
 	backspace_button.PressButton(test_display);
 	assert(test_display == "0");
+
+	test_display = "4096";
+	multiply_button.PressButton(test_display);
+	multiply_button.PressButton(test_display);
+	assert(test_display == "8192");
 }
