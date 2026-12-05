@@ -43,6 +43,21 @@ public:
 		return static_cast<int>(m_pattern.length());
 	}
 
+	char GetCharacter(int index) const
+	{
+		return m_pattern[index];
+	}
+
+	void SetCharacter(int index, char character)
+	{
+		m_pattern[index] = character;
+	}
+
+	void Assign(int length, char character)
+	{
+		m_pattern.assign(length, character);
+	}
+
 	bool operator==(const Pattern& other) const
 	{
 		if (m_pattern.length() != other.m_pattern.length())
@@ -50,8 +65,7 @@ public:
 			return false;
 		}
 
-		bool all_match = true;
-		for (int i = 0; i < m_pattern.length(); i++)
+		for (int i = 0; i < GetLength(); i++)
 		{
 			if (m_pattern[i] == '?' || other.m_pattern[i] == '?')
 			{
@@ -83,19 +97,44 @@ private:
 	std::string m_pattern;
 };
 
-class Printer
+struct KnownColor
 {
-public:
-	static void PrintPatttern(const Pattern& pattern, const int max_length, Pattern& output)
-	{
-		while(output.GetLength() < max_length)
-		{
-			output += pattern;
-		}
-		output.Resize(max_length);
-	}
-private:
+	int position;
+	char color;
 };
+std::vector<KnownColor> g_known_colors;
+
+bool FindCandidateForLength(const int candidate_length, Pattern& candidate)
+{
+	// all wildcards
+	candidate.Assign(candidate_length, '?');
+
+	// fill in the known colors
+	for (const KnownColor& known : g_known_colors)
+	{
+		int candidate_index = known.position % candidate_length;
+		char candidate_color = candidate.GetCharacter(candidate_index);
+
+		if (candidate_color == '?')
+		{
+			candidate.SetCharacter(candidate_index, known.color);
+		}
+		else if (candidate_color != known.color)
+		{
+			return false;
+		}
+	}
+
+	for (int i = 0; i < candidate.GetLength(); ++i)
+	{
+		if (candidate.GetCharacter(i) == '?')
+		{
+			candidate.SetCharacter(i, g_colors[0]);
+		}
+	}
+
+	return true;
+}
 
 int main()
 {
@@ -110,215 +149,37 @@ int main()
 		return 1;
 	}
 
-	std::string pattern;
+	std::string pattern_temp;
+	Pattern pattern;
 	std::vector<Pattern> pattern_list;
-	int max_length = std::numeric_limits<int>::min();
-	while (input_file >> pattern)
+	while (input_file >> pattern_temp)
 	{
-		pattern_list.push_back({ pattern });
-		if (static_cast<int>(pattern.length()) > max_length)
-		{
-			max_length = static_cast<int>(pattern.length());
-		}
+		pattern += Pattern{ pattern_temp };
 	}
+	pattern_list.push_back(pattern);
+
 
 	int total_pattern_lengths = 0;
 	for (const Pattern& pattern : pattern_list)
 	{
+		for (int i = 0; i < pattern.GetLength(); ++i)
+		{
+			if (pattern.GetCharacter(i) != '?')
+			{
+				g_known_colors.push_back({ i, pattern.GetCharacter(i) });
+			}
+		}
+
 		bool found = false;
-		for (int i = 0; i < 6; ++i)
+		for (int length = 1; length <= pattern.GetLength() && !found; ++length)
 		{
-			Pattern potential_pattern({g_colors[i]});
-			Pattern output_pattern;
-			Printer::PrintPatttern(potential_pattern, pattern.GetLength(), output_pattern);
-			if (output_pattern == pattern)
+			Pattern candidate;
+
+			if (FindCandidateForLength(length, candidate))
 			{
-				std::cout << pattern.GetPattern() << ":" << potential_pattern.GetPattern() << ":" << potential_pattern.GetLength() << std::endl;
+				std::cout << pattern.GetPattern() << ":" << candidate.GetPattern() << ":" << candidate.GetLength() << std::endl;
 				found = true;
-				total_pattern_lengths += potential_pattern.GetLength();
-				break;
-			}
-		}
-
-		for (int i = 0; i < 6 && !found; ++i)
-		{
-			for (int j = 0; j < 6 && !found; ++j)
-			{
-				Pattern potential_pattern({ g_colors[i], g_colors[j] });
-				Pattern output_pattern;
-				Printer::PrintPatttern(potential_pattern, pattern.GetLength(), output_pattern);
-				if (output_pattern == pattern)
-				{
-					std::cout << pattern.GetPattern() << ":" << potential_pattern.GetPattern() << ":" << potential_pattern.GetLength() << std::endl;
-					found = true;
-					total_pattern_lengths += potential_pattern.GetLength();
-					break;
-				}
-			}
-		}
-
-		for (int i = 0; i < 6 && !found; ++i)
-		{
-			for (int j = 0; j < 6 && !found; ++j)
-			{
-				for (int k = 0; k < 6 && !found; ++k)
-				{
-					Pattern potential_pattern({ g_colors[i], g_colors[j], g_colors[k] });
-					Pattern output_pattern;
-					Printer::PrintPatttern(potential_pattern, pattern.GetLength(), output_pattern);
-					if (output_pattern == pattern)
-					{
-						std::cout << pattern.GetPattern() << ":" << potential_pattern.GetPattern() << ":" << potential_pattern.GetLength() << std::endl;
-						found = true;
-						total_pattern_lengths += potential_pattern.GetLength();
-						break;
-					}
-				}
-			}
-		}
-
-		for (int i = 0; i < 6 && !found; ++i)
-		{
-			for (int j = 0; j < 6 && !found; ++j)
-			{
-				for (int k = 0; k < 6 && !found; ++k)
-				{
-					for (int l = 0; l < 6 && !found; ++l)
-					{
-						Pattern potential_pattern({ g_colors[i], g_colors[j], g_colors[k], g_colors[l] });
-						Pattern output_pattern;
-						Printer::PrintPatttern(potential_pattern, pattern.GetLength(), output_pattern);
-						if (output_pattern == pattern)
-						{
-							std::cout << pattern.GetPattern() << ":" << potential_pattern.GetPattern() << ":" << potential_pattern.GetLength() << std::endl;
-							found = true;
-							total_pattern_lengths += potential_pattern.GetLength();
-							break;
-						}
-					}
-				}
-			}
-		}
-
-		for (int i = 0; i < 6 && !found; ++i)
-		{
-			for (int j = 0; j < 6 && !found; ++j)
-			{
-				for (int k = 0; k < 6 && !found; ++k)
-				{
-					for (int l = 0; l < 6 && !found; ++l)
-					{
-						for (int m = 0; m < 6 && !found; ++m)
-						{
-							Pattern potential_pattern({ g_colors[i], g_colors[j], g_colors[k], g_colors[l], g_colors[m] });
-							Pattern output_pattern;
-							Printer::PrintPatttern(potential_pattern, pattern.GetLength(), output_pattern);
-							if (output_pattern == pattern)
-							{
-								std::cout << pattern.GetPattern() << ":" << potential_pattern.GetPattern() << ":" << potential_pattern.GetLength() << std::endl;
-								found = true;
-								total_pattern_lengths += potential_pattern.GetLength();
-								break;
-							}
-						}
-					}
-				}
-			}
-		}
-
-		for (int i = 0; i < 6 && !found; ++i)
-		{
-			for (int j = 0; j < 6 && !found; ++j)
-			{
-				for (int k = 0; k < 6 && !found; ++k)
-				{
-					for (int l = 0; l < 6 && !found; ++l)
-					{
-						for (int m = 0; m < 6 && !found; ++m)
-						{
-							for(int n = 0; n < 6 && !found; ++n)
-							{
-								Pattern potential_pattern({ g_colors[i], g_colors[j], g_colors[k], g_colors[l], g_colors[m], g_colors[n] });
-								Pattern output_pattern;
-								Printer::PrintPatttern(potential_pattern, pattern.GetLength(), output_pattern);
-								if (output_pattern == pattern)
-								{
-									std::cout << pattern.GetPattern() << ":" << potential_pattern.GetPattern() << ":" << potential_pattern.GetLength() << std::endl;
-									found = true;
-									total_pattern_lengths += potential_pattern.GetLength();
-									break;
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-
-		for (int i = 0; i < 6 && !found; ++i)
-		{
-			for (int j = 0; j < 6 && !found; ++j)
-			{
-				for (int k = 0; k < 6 && !found; ++k)
-				{
-					for (int l = 0; l < 6 && !found; ++l)
-					{
-						for (int m = 0; m < 6 && !found; ++m)
-						{
-							for (int n = 0; n < 6 && !found; ++n)
-							{
-								for (int o = 0; o < 6 && !found; ++o)
-								{
-									Pattern potential_pattern({ g_colors[i], g_colors[j], g_colors[k], g_colors[l], g_colors[m], g_colors[n], g_colors[o] });
-									Pattern output_pattern;
-									Printer::PrintPatttern(potential_pattern, pattern.GetLength(), output_pattern);
-									if (output_pattern == pattern)
-									{
-										std::cout << pattern.GetPattern() << ":" << potential_pattern.GetPattern() << ":" << potential_pattern.GetLength() << std::endl;
-										found = true;
-										total_pattern_lengths += potential_pattern.GetLength();
-										break;
-									}
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-
-		for (int i = 0; i < 6 && !found; ++i)
-		{
-			for (int j = 0; j < 6 && !found; ++j)
-			{
-				for (int k = 0; k < 6 && !found; ++k)
-				{
-					for (int l = 0; l < 6 && !found; ++l)
-					{
-						for (int m = 0; m < 6 && !found; ++m)
-						{
-							for (int n = 0; n < 6 && !found; ++n)
-							{
-								for (int o = 0; o < 6 && !found; ++o)
-								{
-									for (int p = 0; p < 6 && !found; ++p)
-									{
-										Pattern potential_pattern({ g_colors[i], g_colors[j], g_colors[k], g_colors[l], g_colors[m], g_colors[n], g_colors[o], g_colors[p] });
-										Pattern output_pattern;
-										Printer::PrintPatttern(potential_pattern, pattern.GetLength(), output_pattern);
-										if (output_pattern == pattern)
-										{
-											std::cout << pattern.GetPattern() << ":" << potential_pattern.GetPattern() << ":" << potential_pattern.GetLength() << std::endl;
-											found = true;
-											total_pattern_lengths += potential_pattern.GetLength();
-											break;
-										}
-									}
-								}
-							}
-						}
-					}
-				}
+				total_pattern_lengths += length;
 			}
 		}
 	}
