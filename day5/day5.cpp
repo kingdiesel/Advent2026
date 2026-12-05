@@ -7,6 +7,7 @@
 #include <vector>
 #include <algorithm>
 #include <format>
+#include <assert.h>
 #define SAMPLE_INPUT 1
 
 class Button
@@ -148,15 +149,62 @@ public:
 	}
 };
 
+class ButtonFactory
+{
+public:
+	static Button* CreateButton(const std::string& input)
+	{
+		if (input[0] == '[' && input.back() == ']')
+		{
+			if (input.find("->") != std::string::npos)
+			{
+				return new ReplaceButton(input);
+			}
+			else if (input.find("*") != std::string::npos)
+			{
+				return new MultiplyButton(input);
+			}
+			else if (input.find("/") != std::string::npos)
+			{
+				return new DivideButton(input);
+			}
+			else if (input == "[oct]")
+			{
+				return new OctButton();
+			}
+			else if (input == "[bksp]")
+			{
+				return new BackSpaceButton();
+			}
+			else
+			{
+				return new AppendButton(input);
+			}
+		}
+		assert(false);
+		return nullptr;
+	}
+};
+
 class Microwave
 {
+public:
 	Microwave()
 	{
+
 	}
+
+	void AddButton(Button* button)
+	{
+		m_buttons.push_back(button);
+	}
+
 private:
 	std::string m_display;
 	std::vector<Button*> m_buttons;
 };
+
+void RunTests();
 
 int main()
 {
@@ -170,6 +218,8 @@ int main()
 		std::cerr << "Cannot open file.";
 		return 1;
 	}
+
+	//RunTests();
 
 	// read raw input
 	std::stringstream buffer;
@@ -185,32 +235,49 @@ int main()
 		button_strings.push_back(temp);
 	}
 
+	Microwave microwave;
+	for (const auto& button_str : button_strings)
+	{
+		Button* button = ButtonFactory::CreateButton(button_str);
+		microwave.AddButton(button);
+	}
+
+}
+
+void RunTests()
+{
 	AppendButton append_button("[9]");
 	std::string test_display = "0";
 	append_button.PressButton(test_display);
 	append_button.PressButton(test_display);
+	assert(test_display == "99");
 
 	MultiplyButton multiply_button("[*2]");
 	multiply_button.PressButton(test_display);
 	multiply_button.PressButton(test_display);
+	assert(test_display == "396");
 
 	DivideButton divide_button("[/7]");
 	test_display = "118";
 	divide_button.PressButton(test_display);
 	divide_button.PressButton(test_display);
+	assert(test_display == "2");
 
 	ReplaceButton replace_button("[1->8]");
 	test_display = "101";
 	replace_button.PressButton(test_display);
+	assert(test_display == "808");
 
 	OctButton oct_button;
 	test_display = "123";
 	oct_button.PressButton(test_display);
 	oct_button.PressButton(test_display);
+	assert(test_display == "255");
 
 	BackSpaceButton backspace_button;
 	test_display = "26";
 	backspace_button.PressButton(test_display);
 	backspace_button.PressButton(test_display);
 	backspace_button.PressButton(test_display);
+	assert(test_display == "0");
 }
