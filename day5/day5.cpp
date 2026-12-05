@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <format>
 #include <assert.h>
-#define SAMPLE_INPUT 1
+#define SAMPLE_INPUT 0
 
 class Button
 {
@@ -199,9 +199,42 @@ public:
 		m_buttons.push_back(button);
 	}
 
+	void Compute()
+	{
+		for(int i = 0; i < m_buttons.size(); ++i)
+		{
+			for(int j = 0; j < m_buttons.size(); ++j)
+			{
+				for(int k = 0; k < m_buttons.size(); ++k)
+				{
+					std::string display = "0";
+					m_buttons[i]->PressButton(display);
+					m_buttons[j]->PressButton(display);
+					m_buttons[k]->PressButton(display);
+					int computed_value = std::stoi(display);
+					if (std::find(m_computed_numbers.begin(), m_computed_numbers.end(), computed_value) == m_computed_numbers.end())
+					{
+						m_computed_numbers.push_back(computed_value);
+					}
+				}
+			}
+		}
+	}
+
+	int GetSum() const
+	{
+		int sum = 0;
+		for (const int& num : m_computed_numbers)
+		{
+			sum += num;
+		}
+		return sum;
+	}
+
 private:
 	std::string m_display;
 	std::vector<Button*> m_buttons;
+	std::vector<int> m_computed_numbers;
 };
 
 void RunTests();
@@ -242,6 +275,8 @@ int main()
 		microwave.AddButton(button);
 	}
 
+	microwave.Compute();
+	std::cout << "Sum: " << microwave.GetSum() << std::endl;
 }
 
 void RunTests()
