@@ -12,7 +12,7 @@
 class Button
 {
 public:
-	virtual void PressButton(const std::string& input, std::string& display) = 0;
+	virtual void PressButton(std::string& display) = 0;
 };
 
 /*
@@ -23,19 +23,24 @@ public:
 class AppendButton : public Button
 {
 public:
-	void PressButton(const std::string& input, std::string& display) override
+	AppendButton(const std::string& input)
 	{
-		// extract payload
-		int value = std::stoi(input.substr(1, input.length() - 2));
+		m_value = std::stoi(input.substr(1, input.length() - 2));
+	}
+
+	void PressButton(std::string& display) override
+	{
 		if (display.length() == 1 && display[0] == '0')
 		{
-			display = std::to_string(value);
+			display = std::to_string(m_value);
 		}
 		else
 		{
-			display += std::to_string(value);
+			display += std::to_string(m_value);
 		}
 	}
+private:
+	int m_value;
 };
 /*
 	[*A]: When pressed, multiplies the displayed value by A. If the screen currently shows 0, 
@@ -45,15 +50,18 @@ public:
 class MultiplyButton : public Button
 {
 public:
-	void PressButton(const std::string& input, std::string& display) override
+	MultiplyButton(const std::string& input)
 	{
-		// extract payload
-		int value = std::stoi(input.substr(2, input.length() - 2));
-
+		m_value = std::stoi(input.substr(2, input.length() - 2));
+	}
+	void PressButton(std::string& display) override
+	{
 		int current_value = std::stoi(display);
-		current_value *= value;
+		current_value *= m_value;
 		display = std::to_string(current_value);
 	}
+private:
+	int m_value;
 };
 
 /*
@@ -63,14 +71,18 @@ public:
 class DivideButton : public Button
 {
 public:
-	void PressButton(const std::string& input, std::string& display) override
+	DivideButton(const std::string& input)
 	{
-		// extract payload
-		int value = std::stoi(input.substr(2, input.length() - 2));
+		m_value = std::stoi(input.substr(2, input.length() - 2));
+	}
+	void PressButton(std::string& display) override
+	{
 		int current_value = std::stoi(display);
-		current_value /= value;
+		current_value /= m_value;
 		display = std::to_string(current_value);
 	}
+private:
+	int m_value;
 };
 
 /*
@@ -81,17 +93,22 @@ public:
 class ReplaceButton : public Button
 {
 public:
-	void PressButton(const std::string& input, std::string& display) override
+	ReplaceButton(const std::string& input)
 	{
-		// extract payload
-		int source = std::stoi(input.substr(1, input.length() - 4));
-		int target = std::stoi(input.substr(4, input.length() - 1));
+		m_source = std::stoi(input.substr(1, input.length() - 4));
+		m_target = std::stoi(input.substr(4, input.length() - 1));
+	}
 
-		std::string source_str = std::to_string(source);
-		std::string target_str = std::to_string(target);
+	void PressButton(std::string& display) override
+	{
+		std::string source_str = std::to_string(m_source);
+		std::string target_str = std::to_string(m_target);
 
 		std::replace(display.begin(), display.end(), source_str[0], target_str[0]);
 	}
+private:
+	int m_source;
+	int m_target;
 };
 
 /*
@@ -102,7 +119,7 @@ public:
 class OctButton : public Button
 {
 public:
-	void PressButton(const std::string& input, std::string& display) override
+	void PressButton(std::string& display) override
 	{
 		int current_value = std::stoi(display);
 		display = std::format("{:o}", current_value);
@@ -118,7 +135,7 @@ public:
 class BackSpaceButton : public Button
 {
 public:
-	void PressButton(const std::string& input, std::string& display) override
+	void PressButton(std::string& display) override
 	{
 		if (display.length() == 1)
 		{
@@ -133,8 +150,12 @@ public:
 
 class Microwave
 {
+	Microwave()
+	{
+	}
 private:
 	std::string m_display;
+	std::vector<Button*> m_buttons;
 };
 
 int main()
@@ -164,32 +185,32 @@ int main()
 		button_strings.push_back(temp);
 	}
 
-	AppendButton append_button;
+	AppendButton append_button("[9]");
 	std::string test_display = "0";
-	append_button.PressButton("[9]", test_display);
-	append_button.PressButton("[9]", test_display);
+	append_button.PressButton(test_display);
+	append_button.PressButton(test_display);
 
-	MultiplyButton multiply_button;
-	multiply_button.PressButton("[*2]", test_display);
-	multiply_button.PressButton("[*2]", test_display);
+	MultiplyButton multiply_button("[*2]");
+	multiply_button.PressButton(test_display);
+	multiply_button.PressButton(test_display);
 
-	DivideButton divide_button;
+	DivideButton divide_button("[/7]");
 	test_display = "118";
-	divide_button.PressButton("[/7]", test_display);
-	divide_button.PressButton("[/7]", test_display);
+	divide_button.PressButton(test_display);
+	divide_button.PressButton(test_display);
 
-	ReplaceButton replace_button;
+	ReplaceButton replace_button("[1->8]");
 	test_display = "101";
-	replace_button.PressButton("[1->8]", test_display);
+	replace_button.PressButton(test_display);
 
 	OctButton oct_button;
 	test_display = "123";
-	oct_button.PressButton("[oct]", test_display);
-	oct_button.PressButton("[oct]", test_display);
+	oct_button.PressButton(test_display);
+	oct_button.PressButton(test_display);
 
 	BackSpaceButton backspace_button;
 	test_display = "26";
-	backspace_button.PressButton("[bksp]", test_display);
-	backspace_button.PressButton("[bksp]", test_display);
-	backspace_button.PressButton("[bksp]", test_display);
+	backspace_button.PressButton(test_display);
+	backspace_button.PressButton(test_display);
+	backspace_button.PressButton(test_display);
 }
