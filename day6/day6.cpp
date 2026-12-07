@@ -10,8 +10,9 @@
 #include <map>
 #include <ranges>
 #include <string_view>
+#include <queue>
 #include <assert.h>
-#define SAMPLE_INPUT 1
+#define SAMPLE_INPUT 0
 
 class Node
 {
@@ -42,6 +43,11 @@ public:
 		}
 		return false;
 	}
+
+	const std::vector<Node*>& GetConnections() const
+	{
+		return m_connections;
+	}
 private:
 	int m_id;
 	std::vector<Node*> m_connections;
@@ -68,6 +74,77 @@ public:
 			assert(neighbor_node->HasConnection(node->GetId()));
 			assert(node->HasConnection(neighbor_node->GetId()));
 		}
+	}
+
+	void FindCornerNodes(std::vector<int>& corners) const
+	{
+		corners.clear();
+		for (const auto& [id, node] : m_id_map)
+		{
+			if (node->GetConnections().size() == 2)
+			{
+				corners.push_back(id);
+			}
+		}
+	}
+
+	std::vector<int> FindShortestPath(int start_id, int goal_id) const
+	{
+		auto start_it = m_id_map.find(start_id);
+		auto goal_it = m_id_map.find(goal_id);
+		assert(start_it != m_id_map.end() && goal_it != m_id_map.end());
+		
+		std::queue<Node*> frontier;
+		std::map<int, bool> visited;
+		std::map<int, int> previous;
+
+		// let's begin...
+		frontier.push(start_it->second);
+		visited[start_id] = true;
+
+		while (!frontier.empty())
+		{
+			Node* current = frontier.front();
+			frontier.pop();
+
+			if (current->GetId() == goal_id)
+			{
+				break;
+			}
+
+			for (Node* neighbor : current->GetConnections())
+			{
+				int neighbor_id = neighbor->GetId();
+
+				if (visited.contains(neighbor_id))
+				{
+					continue;
+				}
+
+				visited[neighbor_id] = true;
+				previous[neighbor_id] = current->GetId();
+				frontier.push(neighbor);
+			}
+		}
+
+		if (!visited.contains(goal_id))
+		{
+			return {};
+		}
+
+		std::vector<int> path;
+		for (int node_id = goal_id;; node_id = previous[node_id])
+		{
+			path.push_back(node_id);
+
+			if (node_id == start_id)
+			{
+				break;
+			}
+		}
+
+		std::reverse(path.begin(), path.end());
+		return path;
 	}
 private:
 	Node* FindOrAddNode(int node_id)
@@ -129,4 +206,29 @@ int main()
 		}
 		graph.AddNode(lhs_node_id, neighbor_ids);
 	}
+
+	std::vector<int> corner_ids;
+	graph.FindCornerNodes(corner_ids);
+
+	std::vector<int> a = graph.FindShortestPath(corner_ids[0], corner_ids[1]);
+	std::vector<int> b = graph.FindShortestPath(corner_ids[0], corner_ids[2]);
+	std::vector<int> c = graph.FindShortestPath(corner_ids[0], corner_ids[3]);
+	std::vector<int> d = graph.FindShortestPath(corner_ids[1], corner_ids[2]);
+	std::vector<int> e = graph.FindShortestPath(corner_ids[1], corner_ids[3]);
+	std::vector<int> f = graph.FindShortestPath(corner_ids[2], corner_ids[3]);
+
+	std::cout << corner_ids[0] << " => " << corner_ids[1] << " : " << a.size() << std::endl;
+	std::cout << corner_ids[0] << " => " << corner_ids[2] << " : " << b.size() << std::endl;
+	std::cout << corner_ids[0] << " => " << corner_ids[3] << " : " << c.size() << std::endl;
+	std::cout << corner_ids[1] << " => " << corner_ids[2] << " : " << d.size() << std::endl;
+	std::cout << corner_ids[1] << " => " << corner_ids[3] << " : " << e.size() << std::endl;
+	std::cout << corner_ids[2] << " => " << corner_ids[3] << " : " << f.size() << std::endl;
+
+	const int mid_index = b.size() / 2;
+	const int mid_id_one = b[mid_index];
+	const int mid_id_two = e[mid_index];
+
+	std::vector<int> g = graph.FindShortestPath(mid_id_one, mid_id_two);
+	const int center_mid_index = g.size() / 2;
+	std::cout << "middle = " << g[center_mid_index] << std::endl;
 }
