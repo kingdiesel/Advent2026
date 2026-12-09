@@ -14,6 +14,33 @@
 #include <assert.h>
 #define SAMPLE_INPUT 0
 
+struct Point
+{
+	int x = 0;
+	int y = 0;
+
+	Point operator+(const Point& other) const
+	{
+		return Point{ x + other.x, y + other.y };
+	}
+
+	Point operator-(const Point& other) const
+	{
+		return Point{ x - other.x, y - other.y };
+	}
+
+	Point operator/(int divisor) const
+	{
+		return Point{ x / divisor, y / divisor };
+	}
+
+	friend std::ostream& operator<<(std::ostream& os, const Point& p)
+	{
+		os << p.x << ", " << p.y;
+		return os;
+	}
+};
+
 class Node
 {
 public:
@@ -39,8 +66,8 @@ public:
 			if (node->GetId() == id)
 			{
 				return true;
-			}
 		}
+	}
 		return false;
 	}
 
@@ -48,14 +75,43 @@ public:
 	{
 		return m_connections;
 	}
+
+	void SetPosition(const Point& point)
+	{
+		m_position = point;
+		m_position_initialized = true;
+	}
+
+	bool IsInitialized() const
+	{
+		return m_position_initialized;
+	}
+
+	Point& GetPosition()
+	{
+		return m_position;
+	}
+
+	friend std::ostream& operator<<(std::ostream& os, const Node& node)
+	{
+		os << node.m_id << ":" << node.m_position << std::endl;
+		return os;
+	}
 private:
 	int m_id;
+	Point m_position;
+	bool m_position_initialized = false;
 	std::vector<Node*> m_connections;
 };
 
 class Graph
 {
 public:
+	void SetNodePosition(int node_id, const Point& position)
+	{
+		Node* node = FindOrAddNode(node_id);
+		node->SetPosition(position);
+	}
 	void AddNode(int node_id, const std::vector<int>& neighbor_ids)
 	{
 		Node* node = FindOrAddNode(node_id);
@@ -146,6 +202,26 @@ public:
 		std::reverse(path.begin(), path.end());
 		return path;
 	}
+
+	Node* FindNode(int node_id)
+	{
+		assert(m_id_map.contains(node_id));
+		return m_id_map.at(node_id);
+	}
+
+	bool VerifyAllNodesInitialized() const
+	{
+		bool all_initialized = true;
+		for (const auto& [id, node] : m_id_map)
+		{
+			if (!node->IsInitialized())
+			{
+				std::cerr << "Node " << id << " has no grid position." << std::endl;
+				all_initialized = false;
+			}
+		}
+		return all_initialized;
+	}
 private:
 	Node* FindOrAddNode(int node_id)
 	{
@@ -207,6 +283,144 @@ int main()
 		graph.AddNode(lhs_node_id, neighbor_ids);
 	}
 
+	const int origin_id = 95;
+	const int opposite_id = 1081;
+	const int side_a_id = 190;
+	const int side_b_id = 591;
+
+	graph.SetNodePosition(origin_id, { 0,0 });
+
+	std::vector<int> a = graph.FindShortestPath(origin_id, opposite_id);
+	std::vector<int> b = graph.FindShortestPath(origin_id, side_a_id);
+	std::vector<int> c = graph.FindShortestPath(origin_id, side_b_id);
+
+	//     190 -------- 95
+	//     |            |
+	//     1081 ------ 591
+	std::cout << a.size() - 1 << std::endl; // 80
+	std::cout << b.size() - 1 << std::endl; // 40
+	std::cout << c.size() - 1 << std::endl; // 40
+
+	std::vector<int> d = graph.FindShortestPath(side_a_id, opposite_id);
+	std::vector<int> e = graph.FindShortestPath(side_b_id, opposite_id);
+
+	Node* origin_node = graph.FindNode(origin_id);
+	for (int i = 0; i < b.size(); ++i)
+	{
+		Node* node = graph.FindNode(b[i]);
+		if (!node->IsInitialized())
+		{
+			node->SetPosition(origin_node->GetPosition() + Point{ 0, i });
+		}
+	}
+
+	for (int i = 0; i < c.size(); ++i)
+	{
+		Node* node = graph.FindNode(c[i]);
+		if (!node->IsInitialized())
+		{
+			node->SetPosition(origin_node->GetPosition() + Point{ i, 0 });
+		}
+	}
+
+	origin_node = graph.FindNode(side_a_id);
+	for (int i = 0; i < d.size(); ++i)
+	{
+		Node* node = graph.FindNode(d[i]);
+		if (!node->IsInitialized())
+		{
+			node->SetPosition(origin_node->GetPosition() + Point{ i, 0 });
+		}
+	}
+
+	origin_node = graph.FindNode(side_b_id);
+	for (int i = 0; i < e.size(); ++i)
+	{
+		Node* node = graph.FindNode(e[i]);
+		if (!node->IsInitialized())
+		{
+			node->SetPosition(origin_node->GetPosition() + Point{ 0, i });
+		}
+	}
+
+	assert(b.size() == e.size());
+	assert(c.size() == d.size());
+
+	// For each matching point on opposite sides, find the path across the grid
+	// and assign its coordinates.
+	for (int i = 0; i < b.size(); ++i)
+	{
+		std::vector<int> path = graph.FindShortestPath(b[i], e[i]);
+		origin_node = graph.FindNode(b[i]);
+		for (int j = 0; j < path.size(); ++j)
+		{
+			Node* node = graph.FindNode(path[j]);
+			if (!node->IsInitialized())
+			{
+				node->SetPosition(origin_node->GetPosition() + Point{ j, 0 });
+			}
+		}
+	}
+
+	for (int i = 0; i < c.size(); ++i)
+	{
+		std::vector<int> path = graph.FindShortestPath(c[i], d[i]);
+		origin_node = graph.FindNode(c[i]);
+		for (int j = 0; j < path.size(); ++j)
+		{
+			Node* node = graph.FindNode(path[j]);
+			if (!node->IsInitialized())
+			{
+				node->SetPosition(origin_node->GetPosition() + Point{ 0, j });
+			}
+		}
+	}
+
+	assert(graph.VerifyAllNodesInitialized());
+	for (int node_id : { 1, 2, 3, 2026 })
+	{
+		std::cout << node_id << ": " << graph.FindNode(node_id)->GetPosition() << std::endl;
+	}
+
+	/*
+		1: 13, 36 => 47, 30
+		2: 31, 7 => 29, 59
+		3: 4, 31 => 56, 35
+		2026: 26, 16
+
+		The light with ID 1 goes at coordinates 47,30.
+		The light with ID 2 goes at coordinates 29,59.
+		The light with ID 3 goes at coordinates 56,35.
+	*/
+
+	std::cout << "light 1 to light 2 = " << graph.FindNode(2)->GetPosition() - graph.FindNode(1)->GetPosition() << std::endl;
+	std::cout << "light 1 to light 2 (real) = " << Point{ 29,59 } - Point{ 47,30 } << std::endl;
+
+	/*
+		light 1 to light 2 = 18, -29
+		light 1 to light 2 (real) = -18, 29
+		1: -13, -36 => 47, 30
+		2: -31, -7 => 29, 59
+		3: -4, -31 => 56, 35
+	*/
+
+	// flip sign, add {60,66}
+	auto transform = [](const Point& point)
+	{
+		Point p{-point.x, -point.y};
+		p = p + Point{60, 66};
+		return p;
+	};
+
+	for (int node_id : { 1, 2, 3, 2026 })
+	{
+		Point transformed_position = transform(graph.FindNode(node_id)->GetPosition());
+		std::cout << node_id << " transformed: " << transformed_position << std::endl;
+	}
+}
+
+void Part1(const Graph& graph)
+{
 	std::vector<int> corner_ids;
 	graph.FindCornerNodes(corner_ids);
 
