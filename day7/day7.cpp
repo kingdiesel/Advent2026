@@ -15,6 +15,7 @@
 #include <assert.h>
 #include <iomanip>
 #include <cmath>
+#include <cmath>
 
 #define SAMPLE_INPUT 0
 
@@ -81,6 +82,196 @@ private:
 	std::map<std::string, Point> m_grid;
 };
 
+class ConstraintMatrix
+{
+public:
+	void AddPoint(const std::string& name, const Point& point)
+	{
+		const int variable = AddVariable(name);
+		AddRow();
+
+		m_matrix.back()[variable] = 1;
+		m_matrix.back()[GetXColumn()] = point.x;
+		m_matrix.back()[GetYColumn()] = point.y;
+	}
+
+	void AddPointRelative(const std::string& target, const Point& offset, const std::string& source)
+	{
+		const int target_variable = AddVariable(target);
+		const int source_variable = AddVariable(source);
+		AddRow();
+
+		m_matrix.back()[target_variable] = 1;
+		m_matrix.back()[source_variable] = -1;
+		m_matrix.back()[GetXColumn()] = offset.x;
+		m_matrix.back()[GetYColumn()] = offset.y;
+	}
+
+	void AddPointBetween(const std::string& name, const std::string& one, const std::string& two)
+	{
+		const int name_variable = AddVariable(name);
+		const int one_variable = AddVariable(one);
+		const int two_variable = AddVariable(two);
+		AddRow();
+
+		m_matrix.back()[name_variable] = 2;
+		m_matrix.back()[one_variable] = -1;
+		m_matrix.back()[two_variable] = -1;
+	}
+
+	void Reduce()
+	{
+		m_pivot_rows.clear();
+
+		const int variable_count = static_cast<int>(m_variable_indices.size());
+		const int row_count = static_cast<int>(m_matrix.size());
+		int pivot_row = 0;
+
+		for (int pivot_column = 0; pivot_column < variable_count && pivot_row < row_count; ++pivot_column)
+		{
+			const int pivot = GetPivotRow(pivot_row, pivot_column);
+			if (pivot == -1 || IsZero(m_matrix[pivot][pivot_column]))
+			{
+				continue;
+			}
+
+			SwapRows(pivot_row, pivot);
+
+			const double pivot_value = m_matrix[pivot_row][pivot_column];
+			ScaleRow(m_matrix[pivot_row], 1.0 / pivot_value);
+
+			for (int row = 0; row < row_count; ++row)
+			{
+				if (row == pivot_row)
+				{
+					continue;
+				}
+
+				const double factor = m_matrix[row][pivot_column];
+				if (IsZero(factor))
+				{
+					continue;
+				}
+
+				std::vector<double> scaled_pivot_row = m_matrix[pivot_row];
+				ScaleRow(scaled_pivot_row, -factor);
+				AddRows(m_matrix[row], scaled_pivot_row);
+				m_matrix[row][pivot_column] = 0;
+			}
+
+			m_pivot_rows[pivot_column] = pivot_row;
+			++pivot_row;
+		}
+
+		m_is_reduced = true;
+	}
+
+	void PrintMatrix() const
+	{
+		for (const std::vector<double>& row : m_matrix)
+		{
+			for (double value : row)
+			{
+				std::cout << std::setw(12) << value << " ";
+			}
+			std::cout << std::endl;
+		}
+	}
+
+	Point GetPoint(const std::string& name) const
+	{
+		const int variable = m_variable_indices.at(name);
+		const int row = m_pivot_rows.at(variable);
+		return Point{
+			static_cast<int>(std::llround(m_matrix[row][GetXColumn()])),
+			static_cast<int>(std::llround(m_matrix[row][GetYColumn()])) };
+	}
+
+private:
+	static bool IsZero(double value)
+	{
+		return std::abs(value) < 0.000001;
+	}
+
+	int AddVariable(const std::string& name)
+	{
+		const auto found = m_variable_indices.find(name);
+		if (found != m_variable_indices.end())
+		{
+			return found->second;
+		}
+
+		const int variable = static_cast<int>(m_variable_indices.size());
+		m_variable_indices[name] = variable;
+
+		for (std::vector<double>& row : m_matrix)
+		{
+			row.insert(row.begin() + variable, 0);
+		}
+
+		return variable;
+	}
+
+	void AddRow()
+	{
+		m_matrix.push_back(std::vector<double>(m_variable_indices.size() + 2, 0));
+	}
+
+	int GetXColumn() const
+	{
+		return static_cast<int>(m_variable_indices.size());
+	}
+
+	int GetYColumn() const
+	{
+		return GetXColumn() + 1;
+	}
+
+	int GetPivotRow(int start_row, int pivot_column) const
+	{
+		int pivot_row = -1;
+		double max_value = 0;
+
+		for (int row = start_row; row < m_matrix.size(); ++row)
+		{
+			const double value = std::abs(m_matrix[row][pivot_column]);
+			if (value > max_value)
+			{
+				max_value = value;
+				pivot_row = row;
+			}
+		}
+
+		return pivot_row;
+	}
+
+	static void ScaleRow(std::vector<double>& row, double scale)
+	{
+		for (double& value : row)
+		{
+			value *= scale;
+		}
+	}
+
+	static void AddRows(std::vector<double>& target_row, const std::vector<double>& source_row)
+	{
+		for (int column = 0; column < target_row.size(); ++column)
+		{
+			target_row[column] += source_row[column];
+		}
+	}
+
+	void SwapRows(int row_one, int row_two)
+	{
+		std::swap(m_matrix[row_one], m_matrix[row_two]);
+	}
+
+	std::map<std::string, int> m_variable_indices;
+	std::vector<std::vector<double>> m_matrix;
+	std::map<int, int> m_pivot_rows;
+	bool m_is_reduced = false;
+};
+
 int main()
 {
 #if SAMPLE_INPUT
@@ -99,71 +290,34 @@ int main()
 	std::regex between_pattern(R"(^(\S+)\s+is\s+between\s+(\S+)\s+and\s+(\S+)$)");
 	std::regex relative_pattern(R"(^(\S+)\s+is\s+([+-]?\d+),([+-]?\d+)\s+from\s+(\S+)$)");
 
-	std::vector<std::string> instructions;
+	ConstraintMatrix constraints;
 	while (std::getline(input_file, line))
 	{
-		instructions.push_back(line);
-	}
+		std::smatch matches;
 
-	Grid grid;
-	while (!grid.HasPoint("SHOVEL"))
-	{
-		for (const std::string& instruction : instructions)
+		if (std::regex_match(line, matches, is_at_pattern))
 		{
-			std::smatch matches;
-
-			// is at
-			if (std::regex_match(instruction, matches, is_at_pattern))
-			{
-				std::string name = matches[1];
-				int x = std::stoi(matches[3]);
-				int y = std::stoi(matches[4]);
-				//std::cout << name << " is at " << x << "," << y << std::endl;
-				if (!grid.HasPoint(name))
-				{
-					grid.AddPoint(name, Point{ x, y });
-				}
-				continue;
-			}
-
-			// is relative to
-			if (std::regex_match(instruction, matches, relative_pattern))
-			{
-				std::string target = matches[1];
-				int dx = std::stoi(matches[2]);
-				int dy = std::stoi(matches[3]);
-				std::string source = matches[4];
-
-				//std::cout << target << " is " << dx << "," << dy << " from " << source << std::endl;
-				if (grid.HasPoint(source) && !grid.HasPoint(target))
-				{
-					grid.AddPointRelative(target, Point{ dx,dy }, source);
-				}
-				continue;
-			}
-
-			// is between
-			if (std::regex_match(instruction, matches, between_pattern))
-			{
-				std::string name = matches[1];
-				std::string one = matches[2];
-				std::string two = matches[3];
-
-				//std::cout << name << " is between " << one << " and " << two << std::endl;
-				if (!grid.HasPoint(name) && grid.HasPoint(one) && grid.HasPoint(two))
-				{
-					Point point_one = grid.GetPoint(one);
-					Point point_two = grid.GetPoint(two);
-					grid.AddPointBetween(name, point_one, point_two);
-				}
-
-			}
+			const std::string name = matches[1];
+			const Point point{ std::stoi(matches[3]), std::stoi(matches[4]) };
+			constraints.AddPoint(name, point);
+		}
+		else if (std::regex_match(line, matches, relative_pattern))
+		{
+			const std::string target = matches[1];
+			const Point offset{ std::stoi(matches[2]), std::stoi(matches[3]) };
+			const std::string source = matches[4];
+			constraints.AddPointRelative(target, offset, source);
+		}
+		else if (std::regex_match(line, matches, between_pattern))
+		{
+			constraints.AddPointBetween(matches[1], matches[2], matches[3]);
 		}
 	}
 
-	Point shovel_point = grid.GetPoint("SHOVEL");
-	std::cout << shovel_point << std::endl;
-
+	constraints.Reduce();
+	std::cout << constraints.GetPoint("X") << std::endl;
+	constraints.PrintMatrix();
+#if 0
 	// constraint solver
 	/*
 		A is at 10606,13707,  a = x,y
@@ -311,4 +465,5 @@ int main()
 
 	std::cout << "Reduced matrix:" << std::endl;
 	PrettyPrintMatrix();
+#endif
 }
