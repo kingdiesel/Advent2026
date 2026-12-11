@@ -438,11 +438,11 @@ void Part1(const Graph& graph)
 	std::cout << corner_ids[1] << " => " << corner_ids[3] << " : " << e.size() << std::endl;
 	std::cout << corner_ids[2] << " => " << corner_ids[3] << " : " << f.size() << std::endl;
 
-	const int mid_index = b.size() / 2;
+	const auto mid_index = b.size() / 2;
 	const int mid_id_one = b[mid_index];
 	const int mid_id_two = e[mid_index];
 
 	std::vector<int> g = graph.FindShortestPath(mid_id_one, mid_id_two);
-	const int center_mid_index = g.size() / 2;
+	const auto center_mid_index = g.size() / 2;
 	std::cout << "middle = " << g[center_mid_index] << std::endl;
 }
