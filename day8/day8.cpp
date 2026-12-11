@@ -12,7 +12,9 @@
 #include <string_view>
 #include <queue>
 #include <assert.h>
-#define SAMPLE_INPUT 0
+#define SAMPLE_INPUT 1
+
+void Part1(const std::string& seed, int password_start, int password_length);
 
 int main()
 {
@@ -28,8 +30,8 @@ int main()
 	}
 
 	std::string seed;
-	int password_start = 0;
-	int password_length = 0;
+	int64_t password_start = 0;
+	int64_t password_length = 0;
 
 	std::string line;
 	while (std::getline(input_file, line))
@@ -53,17 +55,36 @@ int main()
 	std::cout << password_length << std::endl;
 
 	password_start += 100000000000000;
-	
 
+	// how many steps will it take to get to the password start?
+	auto GetLengthAtStep = [&seed](const int64_t step) -> int64_t
+	{
+		return seed.length() + (step * (step + 1)) / 2;
+	};
+
+	int64_t step = 0;
+	int64_t length_at_step = 0;
+	while (length_at_step < password_start + password_length)
+	{
+		length_at_step = GetLengthAtStep(step);
+		++step;
+	}
+	std::cout << step - 1 << ": " << length_at_step << std::endl;
+
+	// 14142136: 100000012392321
+}
+
+void Part1(const std::string& seed, int password_start, int password_length)
+{
 	std::string extended_string = seed;
 	int step = 0;
 	auto GetStepString = [](const int step, const std::string password_string) -> std::string
-	{
-		std::string sub = password_string.substr(step, step+1);
-		std::reverse(sub.begin(), sub.end());
-		return sub;
-	};
-	
+		{
+			std::string sub = password_string.substr(step, step + 1);
+			std::reverse(sub.begin(), sub.end());
+			return sub;
+		};
+
 	while (extended_string.length() < password_start + password_length)
 	{
 		const std::string to_append = GetStepString(step, extended_string);
@@ -72,6 +93,6 @@ int main()
 		std::cout << step << ": " << extended_string << std::endl;
 	}
 
-	const std::string password = extended_string.substr(password_start-1, password_length);
+	const std::string password = extended_string.substr(password_start - 1, password_length);
 	std::cout << "Password: " << password;
 }
