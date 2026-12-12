@@ -12,7 +12,7 @@
 #include <string_view>
 #include <queue>
 #include <assert.h>
-#define SAMPLE_INPUT 1
+#define SAMPLE_INPUT 0
 
 void Part1(const std::string& seed, int password_start, int password_length);
 
@@ -59,8 +59,40 @@ int main()
 	// how many steps will it take to get to the password start?
 	auto GetLengthAtStep = [&seed](const int64_t step) -> int64_t
 	{
+		// https://letstalkscience.ca/educational-resources/backgrounders/gauss-summation
 		return seed.length() + (step * (step + 1)) / 2;
 	};
+
+	auto PrintStepTable = [&GetLengthAtStep](const int64_t step)
+	{
+		const int64_t previous_length = GetLengthAtStep(step - 1);
+
+		std::cout << "Step " << step << " block:" << std::endl;
+
+		std::cout << "position:";
+		for (int64_t offset = 1; offset <= step; ++offset)
+		{
+			std::cout << " " << previous_length + offset;
+		}
+		std::cout << std::endl;
+
+		std::cout << "offset:  ";
+		for (int64_t offset = 1; offset <= step; ++offset)
+		{
+			std::cout << " " << offset;
+		}
+		std::cout << std::endl;
+
+		std::cout << "source:  ";
+		for (int64_t offset = 1; offset <= step; ++offset)
+		{
+			// reversed
+			std::cout << " " << (2 * step - offset);
+		}
+		std::cout << std::endl;
+	};
+
+	PrintStepTable(20);
 
 	int64_t step = 0;
 	int64_t length_at_step = 0;
@@ -72,6 +104,64 @@ int main()
 	std::cout << step - 1 << ": " << length_at_step << std::endl;
 
 	// 14142136: 100000012392321
+
+	/*
+		Step 20 block:
+		position: 196 197 198 199 200 201 202 203 204 205 206 207 208 209 210 211 212 213 214 215
+		offset:   1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+		source:   39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20
+	*/
+
+	// sample input answer "edebcaac"
+	// the local offset of the password is at the end of the previous step
+
+	auto GetStepForPosition = [&GetLengthAtStep](const int64_t position) -> int64_t
+	{
+		int64_t low = 1;
+		int64_t high = 1;
+
+		while (GetLengthAtStep(high) < position)
+		{
+			high *= 2;
+		}
+
+		while (low < high)
+		{
+			const int64_t middle = low + (high - low) / 2;
+			if (GetLengthAtStep(middle) < position)
+			{
+				low = middle + 1;
+			}
+			else
+			{
+				high = middle;
+			}
+		}
+
+		return low;
+	};
+
+	auto BacktrackPosition = [&seed, &GetLengthAtStep, &GetStepForPosition](int64_t position)
+	{
+		while (position > static_cast<int64_t>(seed.length()))
+		{
+			const int64_t step = GetStepForPosition(position);
+			const int64_t previous_length = GetLengthAtStep(step - 1);
+			position = previous_length + 2 * step - position;
+		}
+
+		return position;
+	};
+
+	std::string password;
+	for (int64_t position = password_start; position < password_start + password_length; ++position)
+	{
+		const int64_t seed_position = BacktrackPosition(position);
+		password += seed[seed_position - 1];
+	}
+
+	std::cout << "Password: " << password << std::endl;
+
 }
 
 void Part1(const std::string& seed, int password_start, int password_length)
